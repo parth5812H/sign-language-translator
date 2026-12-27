@@ -106,3 +106,64 @@ document.getElementById('speakBtn').addEventListener('click',()=>speak(sentence)
 document.getElementById('spaceBtn').addEventListener('click',()=>{sentence+=' ';renderSentence();});
 document.getElementById('backBtn').addEventListener('click',()=>{sentence=sentence.slice(0,-1);renderSentence();});
 document.getElementById('clearBtn').addEventListener('click',()=>{sentence='';renderSentence();});
+
+// Tutorial + practice mode
+const ALPHABET=[
+ ['A','Mutthi band, angutha ungliyon ke side mein khada',true],
+ ['B','Chaar ungliyaan upar mili hui, angutha hatheli par',true],
+ ['C','Haath ko C ke shape mein modo, jaise glass pakda ho',true],
+ ['D','Index upar, baaki ungliyaan anguthe se gol ghara banayein',true],
+ ['E','Ungliyaan zor se modi hui, angutha neeche',false],
+ ['F','Index aur angutha milakar OK wala ghara, baaki teen upar',true],
+ ['G','Index side ki taraf ishara, angutha uske parallel',false],
+ ['H','Index aur middle side ki taraf, mili hui',false],
+ ['I','Sirf pinky (chhoti ungli) upar',true],
+ ['J','Pinky upar, phir hawa mein J ka shape banao (motion)',false],
+ ['K','Index aur middle upar V jaise, angutha beech mein',false],
+ ['L','Index upar, angutha side mein — L ka shape',true],
+ ['M','Angutha teen ungliyon ke neeche dabi mutthi',false],
+ ['N','Angutha do ungliyon ke neeche dabi mutthi',false],
+ ['O','Saari ungliyaan anguthe se milakar O ka ghara',false],
+ ['P','K wala sign, lekin haath neeche ki taraf jhuka',false],
+ ['Q','G wala sign, lekin neeche ki taraf ishara',false],
+ ['R','Index aur middle ek dusre par cross',false],
+ ['S','Mutthi band, angutha ungliyon ke upar',false],
+ ['T','Angutha index aur middle ke beech se bahar',false],
+ ['U','Index aur middle upar, mili hui',false],
+ ['V','Index aur middle upar, alag — peace sign',true],
+ ['W','Teen ungliyaan upar, alag-alag',true],
+ ['X','Index ungli hook jaise modi hui',false],
+ ['Y','Angutha aur pinky bahar, baaki band',true],
+ ['Z','Index se hawa mein Z banao (motion)',false]
+];
+let target=null,score=0;
+const grid=document.getElementById('alphabetGrid');
+grid.innerHTML=ALPHABET.map(([l,d,ready])=>`
+ <div class="letter-card">
+   <span class="big">${l}</span> ${ready?'<span class="badge-ok">Camera ready</span>':''}
+   <p>${d}</p>
+   <button data-practice="${l}" ${ready?'':'disabled title="Camera abhi ye letter nahi pehchanta"'}>🎯 Practice ${l}</button>
+ </div>`).join('');
+function setTarget(l){
+  target=l;
+  document.getElementById('targetLetter').textContent=l||'—';
+  statusEl.textContent=l?`Practice: camera mein "${l}" ka sign dikhao aur 1 second hold karo.`:'';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+grid.querySelectorAll('[data-practice]').forEach(b=>b.addEventListener('click',()=>setTarget(b.dataset.practice)));
+document.getElementById('randomTargetBtn').addEventListener('click',()=>{
+  const ready=ALPHABET.filter(a=>a[2]).map(a=>a[0]);
+  setTarget(ready[Math.floor(Math.random()*ready.length)]);
+});
+// Hook into detection: wrap onResults sign handling via MutationObserver on detected element
+new MutationObserver(()=>{
+  const sign=detectedEl.textContent.trim();
+  if(target&&sign===target&&confEl.textContent.includes('Added')){
+    score++;
+    document.getElementById('practiceScore').textContent='Score: '+score;
+    statusEl.textContent=`✅ Sahi! "${target}" pehchana gaya. Score: ${score}`;
+    speak('Correct! '+target);
+    target=null;
+    document.getElementById('targetLetter').textContent='—';
+  }
+}).observe(confEl,{childList:true,characterData:true,subtree:true});
