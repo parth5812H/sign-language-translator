@@ -3,23 +3,41 @@ const detectedEl=document.getElementById('detected'),confEl=document.getElementB
 const sentenceEl=document.getElementById('sentence'),statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn'),stopBtn=document.getElementById('stopBtn');
 let camera=null,hands=null,sentence='',stableSign=null,stableSince=0,lastAdded='',lastAddedAt=0;
-let motionTrail=[]; // {x,y,t} of index/pinky tip for J and Z
+let motionTrail=[];let voteTrail=[]; // {x,y,t} of index/pinky tip for J and Z
 
 // Landmark indices: thumb 4/3, index 8/6, middle 12/10, ring 16/14, pinky 20/18
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Smooth landmarks across frames to reduce jitter
+let smoothLm=null;
+function smooth(lm){
+  if(!smoothLm||smoothLm.length!==lm.length){smoothLm=lm.map(p=>({...p}));return smoothLm;}
+  const a=0.45;
+  smoothLm=smoothLm.map((p,i)=>({x:p.x+(lm[i].x-p.x)*a,y:p.y+(lm[i].y-p.y)*a,z:(p.z||0)+(((lm[i].z||0)-(p.z||0))*a)}));
+  return smoothLm;
+}
+// Hand size = wrist to middle-finger base; all thresholds scale with it
+function handScale(lm){return Math.max(0.05,dist(lm[0],lm[9]));}
+// Finger extension by joint angle: straight finger ~180deg, curled much less
+function angle(a,b,c){
+  const v1={x:a.x-b.x,y:a.y-b.y},v2={x:c.x-b.x,y:c.y-b.y};
+  const m1=Math.hypot(v1.x,v1.y)||1,m2=Math.hypot(v2.x,v2.y)||1;
+  return Math.acos(Math.max(-1,Math.min(1,(v1.x*v2.x+v1.y*v2.y)/(m1*m2))))*180/Math.PI;
+}
 function fingersUp(lm){
+  const ext=(base,mid,tip)=>angle(lm[base],lm[mid],lm[tip])>150 && lm[tip].y<lm[base].y+0.02;
   return {
-    thumb: Math.abs(lm[4].x-lm[17].x) > Math.abs(lm[3].x-lm[17].x),
-    index: lm[8].y < lm[6].y,
-    middle: lm[12].y < lm[10].y,
-    ring: lm[16].y < lm[14].y,
-    pinky: lm[20].y < lm[18].y
+    thumb: angle(lm[2],lm[3],lm[4])>140 && dist(lm[4],lm[17])>dist(lm[3],lm[17]),
+    index: ext(5,6,8),
+    middle: ext(9,10,12),
+    ring: ext(13,14,16),
+    pinky: ext(17,18,20)
   };
 }
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function classify(lm){
   const f=fingersUp(lm);
   const up=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;
-  const pinch=dist(lm[4],lm[8])<0.06;
+  const S=handScale(lm);
+  const pinch=dist(lm[4],lm[8])<0.32*S;
   const thumbTip=lm[4];
   // Thumb position helpers
   const thumbAcross = thumbTip.x > lm[6].x && thumbTip.x < lm[14].x; // thumb over fingers (rough)
@@ -34,23 +52,23 @@ function classify(lm){
   if(f.index&&f.middle&&!f.ring&&!f.pinky&&Math.abs(lm[8].x-lm[12].x)<Math.abs(lm[5].x-lm[9].x)*0.55)return 'R';
   if(!f.thumb&&f.index&&f.middle&&!f.ring&&!f.pinky){
     // U: together, V: apart
-    return dist(lm[8],lm[12])<0.055?'U':'V';
+    return dist(lm[8],lm[12])<0.3*S?'U':'V';
   }
   if(!f.thumb&&f.index&&f.middle&&f.ring&&!f.pinky)return 'W';
   if(!f.thumb&&f.index&&f.middle&&f.ring&&f.pinky)return 'B';
   if(!f.thumb&&!f.index&&!f.middle&&!f.ring&&f.pinky)return 'I';
-  if(f.index&&!f.middle&&!f.ring&&!f.pinky&&dist(lm[4],lm[12])<0.09)return 'D';
+  if(f.index&&!f.middle&&!f.ring&&!f.pinky&&dist(lm[4],lm[12])<0.48*S)return 'D';
   // G/Q: index pointing sideways (tip level with base), thumb parallel
-  if(!f.middle&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.05&&Math.abs(lm[8].x-lm[5].x)>0.08){
+  if(!f.middle&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.28*S&&Math.abs(lm[8].x-lm[5].x)>0.42*S){
     return lm[8].y>lm[0].y-0.05?'Q':'G';
   }
   // H: index+middle sideways
-  if(f.index!==true&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.06&&Math.abs(lm[12].y-lm[9].y)<0.06&&Math.abs(lm[8].x-lm[5].x)>0.08)return 'H';
+  if(f.index!==true&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.32*S&&Math.abs(lm[12].y-lm[9].y)<0.32*S&&Math.abs(lm[8].x-lm[5].x)>0.42*S)return 'H';
   // X: index hooked (tip bent down toward palm, others closed)
   if(!f.middle&&!f.ring&&!f.pinky&&lm[8].y>lm[7].y&&lm[6].y<lm[5].y)return 'X';
   if(up===0){
     // O: fingertips meet thumb in a circle
-    if(dist(lm[4],lm[8])<0.07&&dist(lm[4],lm[12])<0.1)return 'O';
+    if(dist(lm[4],lm[8])<0.38*S&&dist(lm[4],lm[12])<0.55*S)return 'O';
     // T: thumb tip poking up between index and middle
     if(thumbTip.y<lm[6].y&&thumbTip.x>Math.min(lm[5].x,lm[9].x)&&thumbTip.x<Math.max(lm[5].x,lm[9].x))return 'T';
     // M/N: thumb tucked under fingers — thumb tip hidden low near palm, fist tight
@@ -60,9 +78,9 @@ function classify(lm){
     // S: thumb across front of fingers
     if(thumbAcross&&thumbTip.y>lm[6].y)return 'S';
     // E: fingers tightly curled, fingertips down near palm
-    if(lm[8].y>lm[6].y&&dist(lm[8],lm[0])<0.22)return 'E';
+    if(lm[8].y>lm[6].y&&dist(lm[8],lm[0])<1.15*S)return 'E';
     const spread=dist(lm[8],lm[20]);
-    return spread>0.11?'C':'A';
+    return spread>0.58*S?'C':'A';
   }
   return null;
 }
@@ -120,20 +138,27 @@ function renderSentence(){
 }
 function onResults(res){
   if(res.multiHandLandmarks&&res.multiHandLandmarks.length){
-    const lm=res.multiHandLandmarks[0];
+    const lm=smooth(res.multiHandLandmarks[0]);
     draw(lm);
     const nowMs=Date.now();
     motionTrail.push({ix:lm[8].x,iy:lm[8].y,px:lm[20].x,py:lm[20].y,t:nowMs});
     motionTrail=motionTrail.filter(p=>nowMs-p.t<1400);
-    let sign=classify(lm);
+    let rawSign=classify(lm);
     const motionSign=detectMotion(lm);
+    if(motionSign)rawSign=motionSign;
+    // Majority vote: sign must dominate recent frames (kills flicker between similar letters)
+    voteTrail.push(rawSign);if(voteTrail.length>9)voteTrail.shift();
+    const counts={};voteTrail.forEach(v=>{if(v)counts[v]=(counts[v]||0)+1;});
+    let sign=null,best=0;
+    for(const k in counts){if(counts[k]>best){best=counts[k];sign=k;}}
     if(motionSign)sign=motionSign;
+    else if(best<5)sign=null;
     const now=Date.now();
     if(sign){
       detectedEl.textContent=sign;
       if(sign===stableSign){
         const held=now-stableSince;
-        confEl.textContent=held>=900?'Added ✓':'Hold steady… '+Math.min(100,Math.round(held/9))+'%';
+        confEl.textContent=held>=900?'Added ✓':'Hold steady… '+Math.min(100,Math.round(held/9))+'% · match '+Math.round(best/9*100)+'%';
         if(held>=900&&(sign!==lastAdded||now-lastAddedAt>1600)){
           const text=sign.replace(/[^A-Z]/g,'');
           sentence+=(sentence&&text.length>1?' ':'')+text+(text.length>1?' ':'');
