@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SignBridge — Sign Language Translator</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <main class="app">
@@ -92,11 +92,28 @@
     </div>
   </section>
 
+
+  <section class="panel tutorial">
+    <h2>⌨️ Text to Sign — type a sentence, watch the signs</h2>
+    <p class="note">Type any sentence and press Play. The hand will show each letter's sign one by one. Common words like HELLO, YES, NO and THANK YOU have their own signs.</p>
+    <div class="practice-bar">
+      <input id="ttsInput" type="text" placeholder="Type here, e.g. HELLO MY NAME IS PARTH" style="flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px">
+      <button id="ttsPlay" class="primary">▶️ Play Signs</button>
+      <button id="ttsStop">⏹️ Stop</button>
+      <label style="color:var(--muted)">Speed <input id="ttsSpeed" type="range" min="500" max="2000" step="250" value="1100" style="vertical-align:middle"></label>
+    </div>
+    <div style="text-align:center;margin-top:16px">
+      <canvas id="signCanvas" width="420" height="420" style="max-width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:18px"></canvas>
+      <div id="ttsCurrent" style="font-size:30px;font-weight:800;color:#7dd3fc;margin-top:10px">—</div>
+      <div id="ttsProgress" style="color:var(--muted);font-size:15px;letter-spacing:2px"></div>
+    </div>
+  </section>
+
   <footer>Made with ❤️ by <strong>Parth Kakkar</strong> · MediaPipe Hands + Web Speech API</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script>document.getElementById('trainLetter').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>'<option>'+l+'</option>').join('');</script>
-<script src="script.js?v=9"></script>
+<script src="script.js?v=10"></script>
 </body>
 </html>

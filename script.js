@@ -323,3 +323,115 @@ document.getElementById('clearTrainBtn').addEventListener('click',()=>{
   if(confirm('Delete all training data?')){templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();}
 });
 refreshTrainInfo();
+
+// ---- Text to Sign ----
+const POSES={
+ // [thumb,index,middle,ring,pinky] curl 0=straight 1=folded, plus thumb side offset
+ A:{c:[.2,1,1,1,1],t:0},B:{c:[1,0,0,0,0],t:0},C:{c:[.5,.55,.55,.55,.55],t:-.4},
+ D:{c:[.7,0,.9,.9,.9],t:.3},E:{c:[1,1,1,1,1],t:0},F:{c:[.8,.85,0,0,0],t:.4},
+ G:{c:[.3,.1,1,1,1],t:0,rot:-80},H:{c:[1,.1,.1,1,1],t:0,rot:-80},
+ I:{c:[1,1,1,1,0],t:0},J:{c:[1,1,1,1,0],t:0,motion:'J'},
+ K:{c:[.4,0,0,1,1],t:.2},L:{c:[0,0,1,1,1],t:-1},
+ M:{c:[1,1,1,1,.6],t:.2},N:{c:[1,1,1,.6,.6],t:.2},
+ O:{c:[.75,.75,.75,.75,.75],t:.5},P:{c:[.4,0,0,1,1],t:.2,rot:160},
+ Q:{c:[.3,.1,1,1,1],t:0,rot:170},R:{c:[1,0,0,1,1],t:0,cross:true},
+ S:{c:[.6,1,1,1,1],t:.6},T:{c:[.3,1,1,1,1],t:.35},
+ U:{c:[1,0,0,1,1],t:0,together:true},V:{c:[1,0,0,1,1],t:0},
+ W:{c:[1,0,0,0,1],t:0},X:{c:[1,.55,1,1,1],t:0},
+ Y:{c:[0,1,1,1,0],t:-1},Z:{c:[1,0,1,1,1],t:0,motion:'Z'},
+ HELLO:{c:[0,0,0,0,0],t:-.7},YES:{c:[0,1,1,1,1],t:0},
+ NO:{c:[.8,.8,.8,1,1],t:.3},'THANK YOU':{c:[.6,0,0,0,0],t:0},
+ 'I LOVE YOU':{c:[0,0,1,1,0],t:-1},STOP:{c:[0,0,0,0,0],t:-.7}
+};
+function drawSignHand(pose,label,motionT){
+  const cv=document.getElementById('signCanvas'),ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.translate(W/2,H/2+40);
+  if(pose.motion==='Z'&&motionT!=null){
+    const p=motionT;let x,y;
+    if(p<.33){x=-70+140*(p/.33);y=-120;}
+    else if(p<.66){const q=(p-.33)/.33;x=70-140*q;y=-120+110*q;}
+    else{const q=(p-.66)/.34;x=-70+140*q;y=-10;}
+    ctx.translate(x*.55,y*.35);
+  }
+  if(pose.motion==='J'&&motionT!=null){
+    ctx.translate(Math.sin(motionT*Math.PI)*36,motionT*46);
+  }
+  ctx.rotate((pose.rot||0)*Math.PI/180);
+  const skin='#f2c79b',line='#b97e4b';
+  // palm
+  ctx.fillStyle=skin;ctx.strokeStyle=line;ctx.lineWidth=4;
+  ctx.beginPath();ctx.roundRect(-62,-30,124,130,34);ctx.fill();ctx.stroke();
+  const fingers=[
+    {x:-62+ (pose.t||0)*-46,y:34,len:86,w:30,ang:-52+(pose.t||0)*-38,curl:pose.c[0]}, // thumb
+    {x:-45,y:-28,len:104,w:25,ang:-7,curl:pose.c[1]},
+    {x:-15,y:-34,len:116,w:25,ang:0,curl:pose.c[2]},
+    {x:15,y:-32,len:106,w:24,ang:7,curl:pose.c[3]},
+    {x:43,y:-24,len:82,w:21,ang:15,curl:pose.c[4]}
+  ];
+  if(pose.together){fingers[1].ang=-2;fingers[2].ang=2;}
+  if(pose.cross){fingers[1].ang=12;fingers[2].ang=-12;}
+  fingers.forEach((fg,i)=>{
+    let x=fg.x,y=fg.y,ang=(fg.ang-90)*Math.PI/180;
+    const segLens=[fg.len*.42,fg.len*.33,fg.len*.25];
+    ctx.strokeStyle=skin;ctx.lineCap='round';
+    segLens.forEach((L,si)=>{
+      const bend=fg.curl*(si===0?0.55:0.95);
+      const nx=x+Math.cos(ang)*L,ny=y+Math.sin(ang)*L;
+      ctx.lineWidth=fg.w*(1-si*.16);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();
+      ctx.strokeStyle=line;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(nx,ny,fg.w*(1-si*.16)/2,0,7);ctx.stroke();
+      ctx.strokeStyle=skin;
+      x=nx;y=ny;ang+=bend*(i===0?0.7:1);
+    });
+  });
+  ctx.restore();
+  ctx.fillStyle='#7dd3fc';ctx.font='800 44px system-ui';ctx.textAlign='center';
+  ctx.fillText(label,W/2,58);
+}
+let ttsTimer=null,ttsQueue=[],ttsIdx=0;
+function ttsStep(){
+  const speed=+document.getElementById('ttsSpeed').value;
+  if(ttsIdx>=ttsQueue.length){
+    document.getElementById('ttsCurrent').textContent='✅ Done';
+    document.getElementById('ttsProgress').textContent='';
+    ttsTimer=null;return;
+  }
+  const item=ttsQueue[ttsIdx];
+  document.getElementById('ttsCurrent').textContent=item===' '?'␣ (space)':item;
+  document.getElementById('ttsProgress').textContent=ttsQueue.map((q,i)=>i<ttsIdx?'·':q).join(' ');
+  if(item===' '){drawSignHand({c:[1,1,1,1,1],t:0},'');}
+  else{
+    const pose=POSES[item]||POSES.A;
+    if(pose.motion){
+      const start=Date.now();
+      const anim=()=>{
+        const p=(Date.now()-start)/speed;
+        if(p<1&&ttsTimer!==null){drawSignHand(pose,item,p);requestAnimationFrame(anim);}
+      };
+      anim();
+    }else drawSignHand(pose,item,null);
+  }
+  ttsIdx++;
+  ttsTimer=setTimeout(ttsStep,speed);
+}
+document.getElementById('ttsPlay').addEventListener('click',()=>{
+  const raw=document.getElementById('ttsInput').value.trim().toUpperCase();
+  if(!raw)return;
+  clearTimeout(ttsTimer);ttsTimer=1;
+  const words=raw.split(/\s+/);ttsQueue=[];
+  words.forEach((w,wi)=>{
+    if(POSES[w]&&w.length>1)ttsQueue.push(w);
+    else w.split('').forEach(ch=>{if(/[A-Z]/.test(ch))ttsQueue.push(ch);});
+    if(wi<words.length-1)ttsQueue.push(' ');
+  });
+  ttsIdx=0;ttsStep();
+});
+document.getElementById('ttsStop').addEventListener('click',()=>{
+  clearTimeout(ttsTimer);ttsTimer=null;
+  document.getElementById('ttsCurrent').textContent='—';
+  document.getElementById('ttsProgress').textContent='';
+});
+drawSignHand(POSES.HELLO,'HELLO',null);
