@@ -3,6 +3,7 @@ const detectedEl=document.getElementById('detected'),confEl=document.getElementB
 const sentenceEl=document.getElementById('sentence'),statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn'),stopBtn=document.getElementById('stopBtn');
 let camera=null,hands=null,sentence='',stableSign=null,stableSince=0,lastAdded='',lastAddedAt=0;
+let motionTrail=[]; // {x,y,t} of index/pinky tip for J and Z
 
 // Landmark indices: thumb 4/3, index 8/6, middle 12/10, ring 16/14, pinky 20/18
 function fingersUp(lm){
@@ -65,6 +66,40 @@ function classify(lm){
   }
   return null;
 }
+
+function detectMotion(lm){
+  if(motionTrail.length<12)return null;
+  const f=fingersUp(lm);
+  const first=motionTrail[0],last=motionTrail[motionTrail.length-1];
+  // Z: index finger draws Z — moves right, then diagonal down-left, then right
+  if(f.index&&!f.middle&&!f.ring&&!f.pinky){
+    const xs=motionTrail.map(p=>p.ix),ys=motionTrail.map(p=>p.iy);
+    const xRange=Math.max(...xs)-Math.min(...xs);
+    const yRange=Math.max(...ys)-Math.min(...ys);
+    // path length vs straight distance: Z has a long zigzag path
+    let path=0;for(let i=1;i<motionTrail.length;i++)path+=Math.hypot(motionTrail[i].ix-motionTrail[i-1].ix,motionTrail[i].iy-motionTrail[i-1].iy);
+    // direction changes in x: right -> left -> right (mirrored camera, accept either)
+    let changes=0,prevDir=0;
+    for(let i=2;i<motionTrail.length;i++){
+      const dx=motionTrail[i].ix-motionTrail[i-2].ix;
+      if(Math.abs(dx)>0.012){const dir=Math.sign(dx);if(prevDir&&dir!==prevDir)changes++;prevDir=dir;}
+    }
+    if(xRange>0.14&&yRange>0.07&&path>0.42&&changes>=2){
+      motionTrail=[];return 'Z';
+    }
+  }
+  // J: pinky up, hand moves down then curves sideways (hook)
+  if(!f.index&&!f.middle&&!f.ring&&f.pinky){
+    const ys=motionTrail.map(p=>p.py),xs=motionTrail.map(p=>p.px);
+    const yDrop=Math.max(...ys)-ys[0];
+    const xShift=Math.abs(xs[xs.length-1]-xs[0]);
+    let path=0;for(let i=1;i<motionTrail.length;i++)path+=Math.hypot(motionTrail[i].px-motionTrail[i-1].px,motionTrail[i].py-motionTrail[i-1].py);
+    if(yDrop>0.1&&xShift>0.05&&path>0.2){
+      motionTrail=[];return 'J';
+    }
+  }
+  return null;
+}
 function draw(lm){
   canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -87,7 +122,12 @@ function onResults(res){
   if(res.multiHandLandmarks&&res.multiHandLandmarks.length){
     const lm=res.multiHandLandmarks[0];
     draw(lm);
-    const sign=classify(lm);
+    const nowMs=Date.now();
+    motionTrail.push({ix:lm[8].x,iy:lm[8].y,px:lm[20].x,py:lm[20].y,t:nowMs});
+    motionTrail=motionTrail.filter(p=>nowMs-p.t<1400);
+    let sign=classify(lm);
+    const motionSign=detectMotion(lm);
+    if(motionSign)sign=motionSign;
     const now=Date.now();
     if(sign){
       detectedEl.textContent=sign;
@@ -148,7 +188,7 @@ const ALPHABET=[
  ['G','Index side ki taraf ishara, angutha uske parallel',true],
  ['H','Index aur middle side ki taraf, mili hui',true],
  ['I','Sirf pinky (chhoti ungli) upar',true],
- ['J','Pinky upar, phir hawa mein J ka shape banao (motion)',false],
+ ['J','Pinky upar, phir hawa mein J ka shape banao (motion)',true],
  ['K','Index aur middle upar V jaise, angutha beech mein',true],
  ['L','Index upar, angutha side mein — L ka shape',true],
  ['M','Angutha teen ungliyon ke neeche dabi mutthi',true],
@@ -164,7 +204,7 @@ const ALPHABET=[
  ['W','Teen ungliyaan upar, alag-alag',true],
  ['X','Index ungli hook jaise modi hui',true],
  ['Y','Angutha aur pinky bahar, baaki band',true],
- ['Z','Index se hawa mein Z banao (motion)',false]
+ ['Z','Index se hawa mein Z banao (motion)',true]
 ];
 let target=null,score=0;
 const grid=document.getElementById('alphabetGrid');
