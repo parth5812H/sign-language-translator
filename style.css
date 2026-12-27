@@ -48,4 +48,4 @@ footer strong{color:var(--text)}
 #trainLetter{padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;font-weight:700}
 #trainInfo{color:var(--muted);font-size:14px}
 
-#signCanvas{width:min(420px,92vw)!important;height:auto!important;aspect-ratio:1}
+#signCanvas{position:static!important;width:min(420px,92vw)!important;height:auto!important;aspect-ratio:1;transform:none!important;object-fit:contain!important}
