@@ -347,49 +347,63 @@ function drawSignHand(pose,label,motionT){
   const cv=document.getElementById('signCanvas'),ctx=cv.getContext('2d');
   const W=cv.width,H=cv.height;
   ctx.clearRect(0,0,W,H);
-  ctx.save();ctx.translate(W/2,H/2+40);
+  // soft backdrop circle
+  ctx.fillStyle='rgba(56,189,248,.08)';
+  ctx.beginPath();ctx.arc(W/2,H/2+18,168,0,7);ctx.fill();
+  ctx.save();ctx.translate(W/2,H/2+52);
   if(pose.motion==='Z'&&motionT!=null){
     const p=motionT;let x,y;
-    if(p<.33){x=-70+140*(p/.33);y=-120;}
-    else if(p<.66){const q=(p-.33)/.33;x=70-140*q;y=-120+110*q;}
+    if(p<.33){x=-70+140*(p/.33);y=-90;}
+    else if(p<.66){const q=(p-.33)/.33;x=70-140*q;y=-90+80*q;}
     else{const q=(p-.66)/.34;x=-70+140*q;y=-10;}
-    ctx.translate(x*.55,y*.35);
+    ctx.translate(x*.5,y*.3);
   }
-  if(pose.motion==='J'&&motionT!=null){
-    ctx.translate(Math.sin(motionT*Math.PI)*36,motionT*46);
-  }
+  if(pose.motion==='J'&&motionT!=null)ctx.translate(Math.sin(motionT*Math.PI)*30,motionT*38);
   ctx.rotate((pose.rot||0)*Math.PI/180);
-  const skin='#f2c79b',line='#b97e4b';
-  // palm
-  ctx.fillStyle=skin;ctx.strokeStyle=line;ctx.lineWidth=4;
-  ctx.beginPath();ctx.roundRect(-62,-30,124,130,34);ctx.fill();ctx.stroke();
+  const skin='#f4c99b',shade='#e8b07e',line='#a96f3d';
   const fingers=[
-    {x:-62+ (pose.t||0)*-46,y:34,len:86,w:30,ang:-52+(pose.t||0)*-38,curl:pose.c[0]}, // thumb
-    {x:-45,y:-28,len:104,w:25,ang:-7,curl:pose.c[1]},
-    {x:-15,y:-34,len:116,w:25,ang:0,curl:pose.c[2]},
-    {x:15,y:-32,len:106,w:24,ang:7,curl:pose.c[3]},
-    {x:43,y:-24,len:82,w:21,ang:15,curl:pose.c[4]}
+    {x:-54+(pose.t||0)*-30,y:26,len:82,w:31,ang:-58+(pose.t||0)*-30,curl:pose.c[0]},
+    {x:-42,y:-34,len:98,w:26,ang:-6,curl:pose.c[1]},
+    {x:-14,y:-40,len:110,w:26,ang:0,curl:pose.c[2]},
+    {x:14,y:-38,len:100,w:25,ang:6,curl:pose.c[3]},
+    {x:40,y:-30,len:78,w:22,ang:14,curl:pose.c[4]}
   ];
   if(pose.together){fingers[1].ang=-2;fingers[2].ang=2;}
-  if(pose.cross){fingers[1].ang=12;fingers[2].ang=-12;}
+  if(pose.cross){fingers[1].ang=13;fingers[2].ang=-13;}
+  // fingers first (behind palm top edge)
   fingers.forEach((fg,i)=>{
     let x=fg.x,y=fg.y,ang=(fg.ang-90)*Math.PI/180;
-    const segLens=[fg.len*.42,fg.len*.33,fg.len*.25];
-    ctx.strokeStyle=skin;ctx.lineCap='round';
+    const segLens=[fg.len*.4,fg.len*.34,fg.len*.26];
+    const pts=[[x,y]];
     segLens.forEach((L,si)=>{
-      const bend=fg.curl*(si===0?0.55:0.95);
-      const nx=x+Math.cos(ang)*L,ny=y+Math.sin(ang)*L;
-      ctx.lineWidth=fg.w*(1-si*.16);
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();
-      ctx.strokeStyle=line;ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(nx,ny,fg.w*(1-si*.16)/2,0,7);ctx.stroke();
-      ctx.strokeStyle=skin;
-      x=nx;y=ny;ang+=bend*(i===0?0.7:1);
+      x+=Math.cos(ang)*L;y+=Math.sin(ang)*L;pts.push([x,y]);
+      ang+=fg.curl*(si===0?0.62:1.0)*(i===0?0.65:1);
     });
+    // outline pass then skin pass for clean edges
+    for(const [col,extra] of [[line,5],[skin,0]]){
+      ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';
+      for(let si=0;si<3;si++){
+        ctx.lineWidth=fg.w*(1-si*.15)+extra;
+        ctx.beginPath();ctx.moveTo(pts[si][0],pts[si][1]);ctx.lineTo(pts[si+1][0],pts[si+1][1]);ctx.stroke();
+      }
+    }
+    // knuckle creases
+    ctx.strokeStyle=shade;ctx.lineWidth=2.5;
+    for(let si=1;si<3;si++){ctx.beginPath();ctx.arc(pts[si][0],pts[si][1],fg.w*(1-si*.15)/2.6,0.3,2.8);ctx.stroke();}
   });
+  // palm over finger bases
+  ctx.fillStyle=skin;ctx.strokeStyle=line;ctx.lineWidth=4;
+  ctx.beginPath();ctx.roundRect(-58,-38,116,122,30);ctx.fill();ctx.stroke();
+  // palm lines
+  ctx.strokeStyle=shade;ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-34,6);ctx.quadraticCurveTo(0,20,34,2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-30,34);ctx.quadraticCurveTo(2,46,30,34);ctx.stroke();
+  // wrist
+  ctx.fillStyle=skin;ctx.strokeStyle=line;
+  ctx.beginPath();ctx.roundRect(-40,76,80,54,16);ctx.fill();ctx.stroke();
   ctx.restore();
-  ctx.fillStyle='#7dd3fc';ctx.font='800 44px system-ui';ctx.textAlign='center';
-  ctx.fillText(label,W/2,58);
+  ctx.fillStyle='#7dd3fc';ctx.font='800 42px system-ui';ctx.textAlign='center';
+  ctx.fillText(label,W/2,56);
 }
 let ttsTimer=null,ttsQueue=[],ttsIdx=0;
 function ttsStep(){
