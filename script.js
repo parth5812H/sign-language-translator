@@ -343,67 +343,25 @@ const POSES={
  NO:{c:[.8,.8,.8,1,1],t:.3},'THANK YOU':{c:[.6,0,0,0,0],t:0},
  'I LOVE YOU':{c:[0,0,1,1,0],t:-1},STOP:{c:[0,0,0,0,0],t:-.7}
 };
+const signImgCache={};
+function signImageUrl(letter){
+  return 'https://commons.wikimedia.org/wiki/Special:FilePath/Sign_language_'+letter+'.svg?width=520';
+}
+// Preload all letters so playback is smooth
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l=>{const im=new Image();im.src=signImageUrl(l);signImgCache[l]=im;});
+const WORD_LETTER={HELLO:'B',YES:'S',NO:'N','THANK YOU':'B','I LOVE YOU':'Y',STOP:'B'};
 function drawSignHand(pose,label,motionT){
-  const cv=document.getElementById('signCanvas'),ctx=cv.getContext('2d');
-  const W=cv.width,H=cv.height;
-  ctx.clearRect(0,0,W,H);
-  // soft backdrop circle
-  ctx.fillStyle='rgba(56,189,248,.08)';
-  ctx.beginPath();ctx.arc(W/2,H/2+18,168,0,7);ctx.fill();
-  ctx.save();ctx.translate(W/2,H/2+52);
-  if(pose.motion==='Z'&&motionT!=null){
-    const p=motionT;let x,y;
-    if(p<.33){x=-70+140*(p/.33);y=-90;}
-    else if(p<.66){const q=(p-.33)/.33;x=70-140*q;y=-90+80*q;}
-    else{const q=(p-.66)/.34;x=-70+140*q;y=-10;}
-    ctx.translate(x*.5,y*.3);
-  }
-  if(pose.motion==='J'&&motionT!=null)ctx.translate(Math.sin(motionT*Math.PI)*30,motionT*38);
-  ctx.rotate((pose.rot||0)*Math.PI/180);
-  const skin='#f4c99b',shade='#e8b07e',line='#a96f3d';
-  const fingers=[
-    {x:-54+(pose.t||0)*-30,y:26,len:82,w:31,ang:-58+(pose.t||0)*-30,curl:pose.c[0]},
-    {x:-42,y:-34,len:98,w:26,ang:-6,curl:pose.c[1]},
-    {x:-14,y:-40,len:110,w:26,ang:0,curl:pose.c[2]},
-    {x:14,y:-38,len:100,w:25,ang:6,curl:pose.c[3]},
-    {x:40,y:-30,len:78,w:22,ang:14,curl:pose.c[4]}
-  ];
-  if(pose.together){fingers[1].ang=-2;fingers[2].ang=2;}
-  if(pose.cross){fingers[1].ang=13;fingers[2].ang=-13;}
-  // fingers first (behind palm top edge)
-  fingers.forEach((fg,i)=>{
-    let x=fg.x,y=fg.y,ang=(fg.ang-90)*Math.PI/180;
-    const segLens=[fg.len*.4,fg.len*.34,fg.len*.26];
-    const pts=[[x,y]];
-    segLens.forEach((L,si)=>{
-      x+=Math.cos(ang)*L;y+=Math.sin(ang)*L;pts.push([x,y]);
-      ang+=fg.curl*(si===0?0.62:1.0)*(i===0?0.65:1);
-    });
-    // outline pass then skin pass for clean edges
-    for(const [col,extra] of [[line,5],[skin,0]]){
-      ctx.strokeStyle=col;ctx.lineCap='round';ctx.lineJoin='round';
-      for(let si=0;si<3;si++){
-        ctx.lineWidth=fg.w*(1-si*.15)+extra;
-        ctx.beginPath();ctx.moveTo(pts[si][0],pts[si][1]);ctx.lineTo(pts[si+1][0],pts[si+1][1]);ctx.stroke();
-      }
-    }
-    // knuckle creases
-    ctx.strokeStyle=shade;ctx.lineWidth=2.5;
-    for(let si=1;si<3;si++){ctx.beginPath();ctx.arc(pts[si][0],pts[si][1],fg.w*(1-si*.15)/2.6,0.3,2.8);ctx.stroke();}
-  });
-  // palm over finger bases
-  ctx.fillStyle=skin;ctx.strokeStyle=line;ctx.lineWidth=4;
-  ctx.beginPath();ctx.roundRect(-58,-38,116,122,30);ctx.fill();ctx.stroke();
-  // palm lines
-  ctx.strokeStyle=shade;ctx.lineWidth=3;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-34,6);ctx.quadraticCurveTo(0,20,34,2);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-30,34);ctx.quadraticCurveTo(2,46,30,34);ctx.stroke();
-  // wrist
-  ctx.fillStyle=skin;ctx.strokeStyle=line;
-  ctx.beginPath();ctx.roundRect(-40,76,80,54,16);ctx.fill();ctx.stroke();
-  ctx.restore();
-  ctx.fillStyle='#7dd3fc';ctx.font='800 42px system-ui';ctx.textAlign='center';
-  ctx.fillText(label,W/2,56);
+  const img=document.getElementById('signImg');
+  const letter=/^[A-Z]$/.test(label)?label:(WORD_LETTER[label]||'A');
+  const url=signImageUrl(letter);
+  if(img.dataset.letter!==letter){img.src=url;img.dataset.letter=letter;img.alt='ASL sign for '+label;}
+  // gentle motion hint for J and Z
+  if(label==='J'||label==='Z'){
+    const t=motionT==null?0:motionT;
+    img.style.transform=label==='Z'
+      ? 'translate('+(Math.sin(t*Math.PI*2)*26)+'px,'+(t*22)+'px)'
+      : 'translate('+(Math.sin(t*Math.PI)*24)+'px,'+(t*30)+'px)';
+  }else img.style.transform='';
 }
 let ttsTimer=null,ttsQueue=[],ttsIdx=0;
 function ttsStep(){
