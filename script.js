@@ -219,32 +219,32 @@ document.getElementById('clearBtn').addEventListener('click',()=>{sentence='';re
 
 // Tutorial + practice mode
 const ALPHABET=[
- ['A','Mutthi band, angutha ungliyon ke side mein khada',true],
- ['B','Chaar ungliyaan upar mili hui, angutha hatheli par',true],
- ['C','Haath ko C ke shape mein modo, jaise glass pakda ho',true],
- ['D','Index upar, baaki ungliyaan anguthe se gol ghara banayein',true],
- ['E','Ungliyaan zor se modi hui, angutha neeche',true],
- ['F','Index aur angutha milakar OK wala ghara, baaki teen upar',true],
- ['G','Index side ki taraf ishara, angutha uske parallel',true],
- ['H','Index aur middle side ki taraf, mili hui',true],
- ['I','Sirf pinky (chhoti ungli) upar',true],
- ['J','Pinky upar, phir hawa mein J ka shape banao (motion)',true],
- ['K','Index aur middle upar V jaise, angutha beech mein',true],
- ['L','Index upar, angutha side mein — L ka shape',true],
- ['M','Angutha teen ungliyon ke neeche dabi mutthi',true],
- ['N','Angutha do ungliyon ke neeche dabi mutthi',true],
- ['O','Saari ungliyaan anguthe se milakar O ka ghara',true],
- ['P','K wala sign, lekin haath neeche ki taraf jhuka',true],
- ['Q','G wala sign, lekin neeche ki taraf ishara',true],
- ['R','Index aur middle ek dusre par cross',true],
- ['S','Mutthi band, angutha ungliyon ke upar',true],
- ['T','Angutha index aur middle ke beech se bahar',true],
- ['U','Index aur middle upar, mili hui',true],
- ['V','Index aur middle upar, alag — peace sign',true],
- ['W','Teen ungliyaan upar, alag-alag',true],
- ['X','Index ungli hook jaise modi hui',true],
- ['Y','Angutha aur pinky bahar, baaki band',true],
- ['Z','Index se hawa mein Z banao (motion)',true]
+ ['A','Closed fist, thumb resting beside the fingers',true],
+ ['B','Four fingers up together, thumb across the palm',true],
+ ['C','Curve your hand into a C shape, like holding a glass',true],
+ ['D','Index finger up, other fingertips touch the thumb',true],
+ ['E','Fingers tightly curled, thumb tucked below',true],
+ ['F','Index and thumb form an OK circle, other three fingers up',true],
+ ['G','Index finger pointing sideways, thumb parallel to it',true],
+ ['H','Index and middle fingers pointing sideways, together',true],
+ ['I','Only the pinky finger up',true],
+ ['J','Pinky up, then draw a J shape in the air (motion)',true],
+ ['K','Index and middle up like a V, thumb between them',true],
+ ['L','Index up, thumb out to the side — an L shape',true],
+ ['M','Fist with thumb tucked under three fingers',true],
+ ['N','Fist with thumb tucked under two fingers',true],
+ ['O','All fingertips meet the thumb to form an O',true],
+ ['P','Like K, but the hand points downward',true],
+ ['Q','Like G, but pointing downward',true],
+ ['R','Index and middle fingers crossed over each other',true],
+ ['S','Closed fist, thumb across the front of the fingers',true],
+ ['T','Thumb poking up between index and middle fingers',true],
+ ['U','Index and middle fingers up, together',true],
+ ['V','Index and middle fingers up, apart — peace sign',true],
+ ['W','Three fingers up, spread apart',true],
+ ['X','Index finger bent like a hook',true],
+ ['Y','Thumb and pinky out, other fingers closed',true],
+ ['Z','Draw a Z in the air with your index finger (motion)',true]
 ];
 let target=null,score=0;
 const grid=document.getElementById('alphabetGrid');
@@ -252,12 +252,12 @@ grid.innerHTML=ALPHABET.map(([l,d,ready])=>`
  <div class="letter-card">
    <span class="big">${l}</span> ${ready?'<span class="badge-ok">Camera ready</span>':''}
    <p>${d}</p>
-   <button data-practice="${l}" ${ready?'':'disabled title="Camera abhi ye letter nahi pehchanta"'}>🎯 Practice ${l}</button>
+   <button data-practice="${l}" ${ready?'':'disabled title="Camera cannot recognise this letter yet"'}>🎯 Practice ${l}</button>
  </div>`).join('');
 function setTarget(l){
   target=l;
   document.getElementById('targetLetter').textContent=l||'—';
-  statusEl.textContent=l?`Practice: camera mein "${l}" ka sign dikhao aur 1 second hold karo.`:'';
+  statusEl.textContent=l?`Practice: show the sign for "${l}" to the camera and hold it for 1 second.`:'';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 grid.querySelectorAll('[data-practice]').forEach(b=>b.addEventListener('click',()=>setTarget(b.dataset.practice)));
@@ -271,7 +271,7 @@ new MutationObserver(()=>{
   if(target&&sign===target&&confEl.textContent.includes('Added')){
     score++;
     document.getElementById('practiceScore').textContent='Score: '+score;
-    statusEl.textContent=`✅ Sahi! "${target}" pehchana gaya. Score: ${score}`;
+    statusEl.textContent=`✅ Correct! "${target}" recognised. Score: ${score}`;
     speak('Correct! '+target);
     target=null;
     document.getElementById('targetLetter').textContent='—';
@@ -307,19 +307,19 @@ function templateMatch(lm){
 }
 function refreshTrainInfo(){
   const counts=Object.entries(templates).map(([l,a])=>l+':'+a.length).join('  ');
-  document.getElementById('trainInfo').textContent=counts?('Trained → '+counts):'Abhi koi letter train nahi hua.';
+  document.getElementById('trainInfo').textContent=counts?('Trained → '+counts):'No letters trained yet.';
 }
 document.getElementById('captureBtn').addEventListener('click',()=>{
   const letter=document.getElementById('trainLetter').value;
-  if(!lastLm){statusEl.textContent='Pehle camera on karo aur sign dikhao, phir Capture dabao.';return;}
+  if(!lastLm){statusEl.textContent='Turn the camera on and show a sign first, then press Capture.';return;}
   templates[letter]=templates[letter]||[];
   templates[letter].push(normalizeLm(lastLm));
   if(templates[letter].length>8)templates[letter].shift();
   localStorage.setItem('signTemplates',JSON.stringify(templates));
   refreshTrainInfo();
-  statusEl.textContent=`✅ "${letter}" ka sample save ho gaya (${templates[letter].length}). 3-4 sample alag angle se lo, accuracy badhegi.`;
+  statusEl.textContent=`✅ Sample saved for "${letter}" (${templates[letter].length}). Take 3-4 samples from different angles for better accuracy.`;
 });
 document.getElementById('clearTrainBtn').addEventListener('click',()=>{
-  if(confirm('Saari training delete kar dun?')){templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();}
+  if(confirm('Delete all training data?')){templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();}
 });
 refreshTrainInfo();

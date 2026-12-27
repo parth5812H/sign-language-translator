@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SignBridge — Sign Language Translator</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main class="app">
@@ -61,29 +61,29 @@
 
   <section class="panel tutorial">
     <h2>📚 Sign Language Tutorial — ASL Alphabet</h2>
-    <p class="note">Har letter ka sign seekho, phir upar camera mein try karo. <strong>Practice</strong> dabane par wo letter target ban jayega — sahi sign dikhane par tick milega. Jo letters abhi camera pehchanta hai, unpar <span class="badge-ok">Camera ready</span> likha hai.</p>
+    <p class="note">Learn the sign for each letter, then try it on the camera above. Press <strong>Practice</strong> to set a target letter — show the correct sign to score a point. Letters the camera can recognise are marked <span class="badge-ok">Camera ready</span> likha hai.</p>
     <div class="practice-bar">
       <span>Target letter: <strong id="targetLetter">—</strong></span>
       <span id="practiceScore">Score: 0</span>
       <button id="randomTargetBtn">🎲 Random Letter</button>
     </div>
     <div id="alphabetGrid" class="alphabet-grid"></div>
-    <h3>Roz ke kaam ke signs</h3>
+    <h3>Everyday signs</h3>
     <div class="signs">
-      <span><b>✋ HELLO</b> — khuli hatheli camera ki taraf <span class="badge-ok">Camera ready</span></span>
+      <span><b>✋ HELLO</b> — open palm facing the camera <span class="badge-ok">Camera ready</span></span>
       <span><b>👍 YES</b> — thumbs up <span class="badge-ok">Camera ready</span></span>
-      <span><b>🙏 THANK YOU</b> — ungliyaan thuddi se chhuo, phir haath aage badhao</span>
-      <span><b>🤟 I LOVE YOU</b> — angutha, index aur pinky upar</span>
-      <span><b>✊ NO</b> — angutha ungliyon par band karke mutthi</span>
-      <span><b>🖐️ STOP</b> — hatheli aage, jaise rukne ka ishara</span>
+      <span><b>🙏 THANK YOU</b> — touch your chin with your fingertips, then move your hand forward</span>
+      <span><b>🤟 I LOVE YOU</b> — thumb, index and pinky up</span>
+      <span><b>✊ NO</b> — fist with thumb over fingers</span>
+      <span><b>🖐️ STOP</b> — palm forward, like a stop signal</span>
     </div>
-    <p class="note">Note: Ye American Sign Language (ASL) hai. India mein Indian Sign Language (ISL) alag hoti hai — final-year version mein ISL add karna ek achha future scope hai.</p>
+    <p class="note">Note: This is American Sign Language (ASL). Indian Sign Language (ISL) is different — adding ISL support is a good future scope for the final-year version.</p>
   </section>
 
 
   <section class="panel tutorial">
-    <h2>🎯 Train My Hand — apne haath se sikhao</h2>
-    <p class="note">Jo letter galat aa raha hai, use yahan train karo: camera on karo, sahi sign dikhao, letter choose karke <strong>Capture Sample</strong> dabao. Har letter ke 3-4 sample thode alag angle se lo. Phir system tumhare haath ko pehchanega — C, M, N, O, P, Q, S, X jaise mushkil letters ke liye ye sabse best hai. Training sirf tumhare browser mein save hoti hai.</p>
+    <h2>🎯 Train My Hand — teach it your hand</h2>
+    <p class="note">If a letter is recognised incorrectly, train it here: turn the camera on, show the correct sign, choose the letter and press <strong>Capture Sample</strong>. Take 3-4 samples per letter from slightly different angles. The system will then recognise your hand — this works best for hard letters like C, M, N, O, P, Q, S and X. Training is saved only in your browser.</p>
     <div class="practice-bar">
       <select id="trainLetter"></select>
       <button id="captureBtn" class="primary">📸 Capture Sample</button>
@@ -97,6 +97,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script>document.getElementById('trainLetter').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>'<option>'+l+'</option>').join('');</script>
-<script src="script.js?v=7"></script>
+<script src="script.js?v=8"></script>
 </body>
 </html>
