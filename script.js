@@ -33,6 +33,11 @@ function fingersUp(lm){
     pinky: ext(17,18,20)
   };
 }
+// How curled is a finger: 0 = straight, 1 = fully folded into palm
+function curl(lm,base,mid,tip){
+  const a=angle(lm[base],lm[mid],lm[tip]);
+  return Math.max(0,Math.min(1,(175-a)/110));
+}
 function classify(lm){
   const f=fingersUp(lm);
   const up=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;
@@ -41,10 +46,12 @@ function classify(lm){
   const thumbTip=lm[4];
   // Thumb position helpers
   const thumbAcross = thumbTip.x > lm[6].x && thumbTip.x < lm[14].x; // thumb over fingers (rough)
-  if(f.thumb&&up===0&&lm[4].y<lm[3].y)return 'YES 👍';
+  if(f.thumb&&up===0&&lm[4].y<lm[5].y-0.55*S)return 'YES 👍';
   if(f.thumb&&f.index&&f.middle&&f.ring&&f.pinky)return 'HELLO ✋';
   if(pinch&&f.middle&&f.ring&&f.pinky)return 'F';
   if(f.thumb&&f.pinky&&!f.index&&!f.middle&&!f.ring)return 'Y';
+  // D first: index up, middle/ring/pinky curled down to thumb (thumb may look 'up')
+  if(f.index&&!f.middle&&!f.ring&&!f.pinky&&curl(lm,9,10,12)>0.45&&dist(lm[4],lm[12])<0.62*S)return 'D';
   if(f.thumb&&f.index&&!f.middle&&!f.ring&&!f.pinky)return 'L';
   // K: index+middle up, thumb between them (thumb tip high)
   if(f.index&&f.middle&&!f.ring&&!f.pinky&&thumbTip.y<lm[10].y)return 'K';
@@ -67,6 +74,10 @@ function classify(lm){
   // X: index hooked (tip bent down toward palm, others closed)
   if(!f.middle&&!f.ring&&!f.pinky&&lm[8].y>lm[7].y&&lm[6].y<lm[5].y)return 'X';
   if(up===0){
+    // C: all fingers half-curved (not tight fist), thumb and index form open C gap
+    const avgCurl=(curl(lm,5,6,8)+curl(lm,9,10,12)+curl(lm,13,14,16)+curl(lm,17,18,20))/4;
+    const thumbIndexGap=dist(lm[4],lm[8]);
+    if(avgCurl>0.25&&avgCurl<0.78&&thumbIndexGap>0.55*S&&dist(lm[8],lm[0])>1.05*S)return 'C';
     // O: fingertips meet thumb in a circle
     if(dist(lm[4],lm[8])<0.38*S&&dist(lm[4],lm[12])<0.55*S)return 'O';
     // T: thumb tip poking up between index and middle
@@ -80,7 +91,8 @@ function classify(lm){
     // E: fingers tightly curled, fingertips down near palm
     if(lm[8].y>lm[6].y&&dist(lm[8],lm[0])<1.15*S)return 'E';
     const spread=dist(lm[8],lm[20]);
-    return spread>0.58*S?'C':'A';
+    if(spread>0.58*S&&avgCurl<0.78)return 'C';
+    return 'A';
   }
   return null;
 }
