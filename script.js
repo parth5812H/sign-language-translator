@@ -19,17 +19,47 @@ function classify(lm){
   const f=fingersUp(lm);
   const up=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;
   const pinch=dist(lm[4],lm[8])<0.06;
+  const thumbTip=lm[4];
+  // Thumb position helpers
+  const thumbAcross = thumbTip.x > lm[6].x && thumbTip.x < lm[14].x; // thumb over fingers (rough)
   if(f.thumb&&up===0&&lm[4].y<lm[3].y)return 'YES 👍';
   if(f.thumb&&f.index&&f.middle&&f.ring&&f.pinky)return 'HELLO ✋';
   if(pinch&&f.middle&&f.ring&&f.pinky)return 'F';
   if(f.thumb&&f.pinky&&!f.index&&!f.middle&&!f.ring)return 'Y';
   if(f.thumb&&f.index&&!f.middle&&!f.ring&&!f.pinky)return 'L';
-  if(!f.thumb&&f.index&&f.middle&&!f.ring&&!f.pinky)return 'V';
+  // K: index+middle up, thumb between them (thumb tip high)
+  if(f.index&&f.middle&&!f.ring&&!f.pinky&&thumbTip.y<lm[10].y)return 'K';
+  // R: index+middle crossed (tips closer than bases / swapped x)
+  if(f.index&&f.middle&&!f.ring&&!f.pinky&&Math.abs(lm[8].x-lm[12].x)<Math.abs(lm[5].x-lm[9].x)*0.55)return 'R';
+  if(!f.thumb&&f.index&&f.middle&&!f.ring&&!f.pinky){
+    // U: together, V: apart
+    return dist(lm[8],lm[12])<0.055?'U':'V';
+  }
   if(!f.thumb&&f.index&&f.middle&&f.ring&&!f.pinky)return 'W';
   if(!f.thumb&&f.index&&f.middle&&f.ring&&f.pinky)return 'B';
   if(!f.thumb&&!f.index&&!f.middle&&!f.ring&&f.pinky)return 'I';
   if(f.index&&!f.middle&&!f.ring&&!f.pinky&&dist(lm[4],lm[12])<0.09)return 'D';
-  if(up===0&&!f.thumb){
+  // G/Q: index pointing sideways (tip level with base), thumb parallel
+  if(!f.middle&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.05&&Math.abs(lm[8].x-lm[5].x)>0.08){
+    return lm[8].y>lm[0].y-0.05?'Q':'G';
+  }
+  // H: index+middle sideways
+  if(f.index!==true&&!f.ring&&!f.pinky&&Math.abs(lm[8].y-lm[5].y)<0.06&&Math.abs(lm[12].y-lm[9].y)<0.06&&Math.abs(lm[8].x-lm[5].x)>0.08)return 'H';
+  // X: index hooked (tip bent down toward palm, others closed)
+  if(!f.middle&&!f.ring&&!f.pinky&&lm[8].y>lm[7].y&&lm[6].y<lm[5].y)return 'X';
+  if(up===0){
+    // O: fingertips meet thumb in a circle
+    if(dist(lm[4],lm[8])<0.07&&dist(lm[4],lm[12])<0.1)return 'O';
+    // T: thumb tip poking up between index and middle
+    if(thumbTip.y<lm[6].y&&thumbTip.x>Math.min(lm[5].x,lm[9].x)&&thumbTip.x<Math.max(lm[5].x,lm[9].x))return 'T';
+    // M/N: thumb tucked under fingers — thumb tip hidden low near palm, fist tight
+    if(thumbTip.y>lm[10].y){
+      return thumbTip.x<lm[13].x?'M':'N';
+    }
+    // S: thumb across front of fingers
+    if(thumbAcross&&thumbTip.y>lm[6].y)return 'S';
+    // E: fingers tightly curled, fingertips down near palm
+    if(lm[8].y>lm[6].y&&dist(lm[8],lm[0])<0.22)return 'E';
     const spread=dist(lm[8],lm[20]);
     return spread>0.11?'C':'A';
   }
@@ -113,26 +143,26 @@ const ALPHABET=[
  ['B','Chaar ungliyaan upar mili hui, angutha hatheli par',true],
  ['C','Haath ko C ke shape mein modo, jaise glass pakda ho',true],
  ['D','Index upar, baaki ungliyaan anguthe se gol ghara banayein',true],
- ['E','Ungliyaan zor se modi hui, angutha neeche',false],
+ ['E','Ungliyaan zor se modi hui, angutha neeche',true],
  ['F','Index aur angutha milakar OK wala ghara, baaki teen upar',true],
- ['G','Index side ki taraf ishara, angutha uske parallel',false],
- ['H','Index aur middle side ki taraf, mili hui',false],
+ ['G','Index side ki taraf ishara, angutha uske parallel',true],
+ ['H','Index aur middle side ki taraf, mili hui',true],
  ['I','Sirf pinky (chhoti ungli) upar',true],
  ['J','Pinky upar, phir hawa mein J ka shape banao (motion)',false],
- ['K','Index aur middle upar V jaise, angutha beech mein',false],
+ ['K','Index aur middle upar V jaise, angutha beech mein',true],
  ['L','Index upar, angutha side mein — L ka shape',true],
- ['M','Angutha teen ungliyon ke neeche dabi mutthi',false],
- ['N','Angutha do ungliyon ke neeche dabi mutthi',false],
- ['O','Saari ungliyaan anguthe se milakar O ka ghara',false],
- ['P','K wala sign, lekin haath neeche ki taraf jhuka',false],
- ['Q','G wala sign, lekin neeche ki taraf ishara',false],
- ['R','Index aur middle ek dusre par cross',false],
- ['S','Mutthi band, angutha ungliyon ke upar',false],
- ['T','Angutha index aur middle ke beech se bahar',false],
- ['U','Index aur middle upar, mili hui',false],
+ ['M','Angutha teen ungliyon ke neeche dabi mutthi',true],
+ ['N','Angutha do ungliyon ke neeche dabi mutthi',true],
+ ['O','Saari ungliyaan anguthe se milakar O ka ghara',true],
+ ['P','K wala sign, lekin haath neeche ki taraf jhuka',true],
+ ['Q','G wala sign, lekin neeche ki taraf ishara',true],
+ ['R','Index aur middle ek dusre par cross',true],
+ ['S','Mutthi band, angutha ungliyon ke upar',true],
+ ['T','Angutha index aur middle ke beech se bahar',true],
+ ['U','Index aur middle upar, mili hui',true],
  ['V','Index aur middle upar, alag — peace sign',true],
  ['W','Teen ungliyaan upar, alag-alag',true],
- ['X','Index ungli hook jaise modi hui',false],
+ ['X','Index ungli hook jaise modi hui',true],
  ['Y','Angutha aur pinky bahar, baaki band',true],
  ['Z','Index se hawa mein Z banao (motion)',false]
 ];
