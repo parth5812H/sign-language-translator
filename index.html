@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignBridge — Sign Language Translator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">🤟</div>
+      <div><h1>SignBridge</h1><p class="tagline">Sign language to text &amp; speech, in your browser</p></div>
+    </div>
+    <p class="creator">Made by <strong>Parth Kakkar</strong></p>
+  </header>
+
+  <section class="panel">
+    <div class="video-wrap">
+      <video id="cam" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <p id="camPlaceholder" class="placeholder">📷 Camera is off.<br>Click <strong>Start Camera</strong> and show a hand sign.</p>
+    </div>
+    <div class="side">
+      <div class="detected">
+        <span class="label">Detected sign</span>
+        <strong id="detected">—</strong>
+        <span id="confidence" class="confidence"></span>
+      </div>
+      <div class="sentence-box">
+        <span class="label">Sentence</span>
+        <p id="sentence" class="sentence">Your translated text will appear here…</p>
+      </div>
+      <div class="buttons">
+        <button id="startBtn" class="primary">▶️ Start Camera</button>
+        <button id="stopBtn" disabled>⏹️ Stop</button>
+        <button id="speakBtn">🔊 Speak</button>
+        <button id="spaceBtn">␣ Space</button>
+        <button id="backBtn">⌫ Backspace</button>
+        <button id="clearBtn">🗑️ Clear</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="autoSpeak"> Auto-speak each letter</label>
+      <p id="status" class="status">Model loads from CDN — internet required.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Supported signs (ASL fingerspelling + gestures)</h2>
+    <div class="signs">
+      <span><b>A</b> fist, thumb beside</span><span><b>B</b> 4 fingers up</span>
+      <span><b>C</b> curved hand</span><span><b>D</b> index up, circle</span>
+      <span><b>F</b> OK sign</span><span><b>I</b> pinky up</span>
+      <span><b>L</b> L shape</span><span><b>V</b> peace sign</span>
+      <span><b>W</b> 3 fingers up</span><span><b>Y</b> thumb + pinky</span>
+      <span><b>👍</b> thumbs up = YES</span><span><b>✋</b> open palm = HELLO</span>
+    </div>
+    <p class="note">Hold a sign steady for about 1 second to add it to the sentence. This prototype uses rule-based finger detection on MediaPipe hand landmarks — a full final-year version would train an ML model (CNN/LSTM) on a sign dataset for all letters and words.</p>
+  </section>
+
+  <footer>Made with ❤️ by <strong>Parth Kakkar</strong> · MediaPipe Hands + Web Speech API</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
