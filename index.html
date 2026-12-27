@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SignBridge — Sign Language Translator</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main class="app">
@@ -80,10 +80,23 @@
     <p class="note">Note: Ye American Sign Language (ASL) hai. India mein Indian Sign Language (ISL) alag hoti hai — final-year version mein ISL add karna ek achha future scope hai.</p>
   </section>
 
+
+  <section class="panel tutorial">
+    <h2>🎯 Train My Hand — apne haath se sikhao</h2>
+    <p class="note">Jo letter galat aa raha hai, use yahan train karo: camera on karo, sahi sign dikhao, letter choose karke <strong>Capture Sample</strong> dabao. Har letter ke 3-4 sample thode alag angle se lo. Phir system tumhare haath ko pehchanega — C, M, N, O, P, Q, S, X jaise mushkil letters ke liye ye sabse best hai. Training sirf tumhare browser mein save hoti hai.</p>
+    <div class="practice-bar">
+      <select id="trainLetter"></select>
+      <button id="captureBtn" class="primary">📸 Capture Sample</button>
+      <button id="clearTrainBtn">🗑️ Clear Training</button>
+      <span id="trainInfo"></span>
+    </div>
+  </section>
+
   <footer>Made with ❤️ by <strong>Parth Kakkar</strong> · MediaPipe Hands + Web Speech API</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="script.js?v=6"></script>
+<script>document.getElementById('trainLetter').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>'<option>'+l+'</option>').join('');</script>
+<script src="script.js?v=7"></script>
 </body>
 </html>

@@ -53,6 +53,8 @@ function classify(lm){
   // D first: index up, middle/ring/pinky curled down to thumb (thumb may look 'up')
   if(f.index&&!f.middle&&!f.ring&&!f.pinky&&curl(lm,9,10,12)>0.45&&dist(lm[4],lm[12])<0.62*S)return 'D';
   if(f.thumb&&f.index&&!f.middle&&!f.ring&&!f.pinky)return 'L';
+  // P: like K but hand pointing down
+  if(!f.ring&&!f.pinky&&lm[8].y>lm[5].y+0.35*S&&lm[12].y>lm[9].y+0.35*S&&angle(lm[5],lm[6],lm[8])>140&&angle(lm[9],lm[10],lm[12])>140)return 'P';
   // K: index+middle up, thumb between them (thumb tip high)
   if(f.index&&f.middle&&!f.ring&&!f.pinky&&thumbTip.y<lm[10].y)return 'K';
   // R: index+middle crossed (tips closer than bases / swapped x)
@@ -155,7 +157,8 @@ function onResults(res){
     const nowMs=Date.now();
     motionTrail.push({ix:lm[8].x,iy:lm[8].y,px:lm[20].x,py:lm[20].y,t:nowMs});
     motionTrail=motionTrail.filter(p=>nowMs-p.t<1400);
-    let rawSign=classify(lm);
+    lastLm=lm;
+    let rawSign=templateMatch(lm)||classify(lm);
     const motionSign=detectMotion(lm);
     if(motionSign)rawSign=motionSign;
     // Majority vote: sign must dominate recent frames (kills flicker between similar letters)
@@ -274,3 +277,49 @@ new MutationObserver(()=>{
     document.getElementById('targetLetter').textContent='—';
   }
 }).observe(confEl,{childList:true,characterData:true,subtree:true});
+
+// ---- Train My Hand: personal templates beat generic rules ----
+let templates=JSON.parse(localStorage.getItem('signTemplates')||'{}');
+let lastLm=null;
+function normalizeLm(lm){
+  const S=handScale(lm),w=lm[0];
+  // mirror so left/right hand both work: thumb side determines flip
+  const flip=lm[4].x>lm[17].x?-1:1;
+  return lm.map(p=>[(p.x-w.x)*flip/S,(p.y-w.y)/S]);
+}
+function templateMatch(lm){
+  const letters=Object.keys(templates).filter(l=>templates[l]&&templates[l].length);
+  if(!letters.length)return null;
+  const v=normalizeLm(lm);
+  let best=null,bestD=1e9,secondD=1e9;
+  for(const letter of letters){
+    for(const sample of templates[letter]){
+      let d=0;
+      for(let i=0;i<21;i++){const dx=v[i][0]-sample[i][0],dy=v[i][1]-sample[i][1];d+=dx*dx+dy*dy;}
+      d=Math.sqrt(d/21);
+      if(d<bestD){secondD=bestD;bestD=d;best=letter;}
+      else if(d<secondD){secondD=d;}
+    }
+  }
+  // Accept only if close enough and clearly better than runner-up
+  if(bestD<0.34&&bestD<secondD*0.88)return best;
+  return null;
+}
+function refreshTrainInfo(){
+  const counts=Object.entries(templates).map(([l,a])=>l+':'+a.length).join('  ');
+  document.getElementById('trainInfo').textContent=counts?('Trained → '+counts):'Abhi koi letter train nahi hua.';
+}
+document.getElementById('captureBtn').addEventListener('click',()=>{
+  const letter=document.getElementById('trainLetter').value;
+  if(!lastLm){statusEl.textContent='Pehle camera on karo aur sign dikhao, phir Capture dabao.';return;}
+  templates[letter]=templates[letter]||[];
+  templates[letter].push(normalizeLm(lastLm));
+  if(templates[letter].length>8)templates[letter].shift();
+  localStorage.setItem('signTemplates',JSON.stringify(templates));
+  refreshTrainInfo();
+  statusEl.textContent=`✅ "${letter}" ka sample save ho gaya (${templates[letter].length}). 3-4 sample alag angle se lo, accuracy badhegi.`;
+});
+document.getElementById('clearTrainBtn').addEventListener('click',()=>{
+  if(confirm('Saari training delete kar dun?')){templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();}
+});
+refreshTrainInfo();

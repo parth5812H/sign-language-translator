@@ -44,3 +44,6 @@ footer strong{color:var(--text)}
 .practice-bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-top:14px}
 .practice-bar strong{color:#7dd3fc;font-size:22px}
 .tutorial h3{margin:22px 0 12px}
+
+#trainLetter{padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;font-weight:700}
+#trainInfo{color:var(--muted);font-size:14px}
