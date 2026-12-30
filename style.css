@@ -117,3 +117,9 @@ footer strong{color:var(--text)}
   .cam-start{margin-top:16px;padding:12px 24px;font-size:15px}
   .cam-hand{font-size:32px;right:12px;bottom:8px}
 }
+
+/* v23 tighten logo S to ignBridge (logo image has transparent side padding) */
+.wordmark{align-items:center;gap:0}
+.logo-img{margin-left:-12px;margin-right:-10px}
+.wordmark-text{margin-left:0}
+@media(max-width:560px){.logo-img{margin-left:-10px;margin-right:-8px}}
