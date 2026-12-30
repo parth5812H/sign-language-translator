@@ -72,3 +72,9 @@ footer strong{color:var(--text)}
 .toggle-switch input:checked + .toggle-track .toggle-knob{transform:translateX(24px);background:#fff}
 .toggle-switch input:focus-visible + .toggle-track{outline:2px solid #818cf8;outline-offset:3px}
 .toggle-switch:active .toggle-knob{width:27px}
+
+/* v17 hold-to-delete */
+.hold-delete{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold-fill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,rgba(239,68,68,.55),rgba(239,68,68,.85));pointer-events:none}
+.hold-label{position:relative;z-index:1;pointer-events:none}
+.hold-delete.holding{border-color:#ef4444}

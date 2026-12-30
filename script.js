@@ -319,9 +319,29 @@ document.getElementById('captureBtn').addEventListener('click',()=>{
   refreshTrainInfo();
   statusEl.textContent=`✅ Sample saved for "${letter}" (${templates[letter].length}). Take 3-4 samples from different angles for better accuracy.`;
 });
-document.getElementById('clearTrainBtn').addEventListener('click',()=>{
-  if(confirm('Delete all training data?')){templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();}
-});
+// Hold-to-delete: press and hold 1.5s to clear training (prevents accidental tap)
+(function(){
+  const btn=document.getElementById('clearTrainBtn');
+  const fill=btn.querySelector('.hold-fill');
+  const label=btn.querySelector('.hold-label');
+  const HOLD_MS=1500; let raf=null,start=0,done=false;
+  function reset(){cancelAnimationFrame(raf);raf=null;btn.classList.remove('holding');fill.style.width='0';label.textContent='🗑️ Hold to Clear Training';}
+  function tick(now){
+    const p=Math.min(1,(now-start)/HOLD_MS);
+    fill.style.width=(p*100)+'%';
+    label.textContent=p<1?'Hold… '+Math.ceil((HOLD_MS-(now-start))/1000)+'s':'Deleting…';
+    if(p>=1){done=true;templates={};localStorage.removeItem('signTemplates');refreshTrainInfo();label.textContent='✅ Training cleared';setTimeout(reset,1200);return;}
+    raf=requestAnimationFrame(tick);
+  }
+  function begin(e){if(done)return;e.preventDefault();start=performance.now();btn.classList.add('holding');raf=requestAnimationFrame(tick);}
+  function cancel(){if(done){done=false;return;}reset();}
+  btn.addEventListener('pointerdown',begin);
+  btn.addEventListener('pointerup',cancel);
+  btn.addEventListener('pointerleave',cancel);
+  btn.addEventListener('pointercancel',cancel);
+  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('click',e=>e.preventDefault());
+})();
 refreshTrainInfo();
 
 // ---- Text to Sign ----
