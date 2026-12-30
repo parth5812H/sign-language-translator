@@ -58,3 +58,17 @@ footer strong{color:var(--text)}
 .wordmark-text{font-size:34px;font-weight:900;letter-spacing:-.01em;line-height:1;margin-left:2px;background:linear-gradient(90deg,#60a5fa,#818cf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .made-by{display:inline-block;margin-top:8px;font-size:15px}
 @media(max-width:560px){.logo-img{height:46px}.wordmark-text{font-size:27px}}
+
+/* v16 badge overlap fix + toggle switch */
+.badge-ok{display:inline-block;vertical-align:middle;margin:4px 0 2px 6px;line-height:1.5;position:static}
+.signs span{overflow-wrap:break-word;min-width:0}
+.letter-card .big{display:inline-block;vertical-align:middle}
+.status{position:static}
+.toggle-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--muted);font-size:14px;min-height:40px}
+.toggle-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle-track{width:52px;height:28px;border-radius:999px;background:rgba(148,163,184,.25);border:1px solid var(--border);display:inline-flex;align-items:center;padding:2px;transition:.25s;flex:none}
+.toggle-knob{width:22px;height:22px;border-radius:50%;background:#e2e8f0;transition:.25s cubic-bezier(.34,1.56,.64,1)}
+.toggle-switch input:checked + .toggle-track{background:linear-gradient(90deg,#3b82f6,#818cf8);box-shadow:0 0 12px rgba(99,102,241,.55)}
+.toggle-switch input:checked + .toggle-track .toggle-knob{transform:translateX(24px);background:#fff}
+.toggle-switch input:focus-visible + .toggle-track{outline:2px solid #818cf8;outline-offset:3px}
+.toggle-switch:active .toggle-knob{width:27px}
