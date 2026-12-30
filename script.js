@@ -1,7 +1,7 @@
 const video=document.getElementById('cam'),canvas=document.getElementById('overlay'),ctx=canvas.getContext('2d');
 const detectedEl=document.getElementById('detected'),confEl=document.getElementById('confidence');
 const sentenceEl=document.getElementById('sentence'),statusEl=document.getElementById('status');
-const startBtn=document.getElementById('startBtn'),stopBtn=document.getElementById('stopBtn');
+const startBtn=document.getElementById('startBtn'),startBtnInside=document.getElementById('startBtnInside'),stopBtn=document.getElementById('stopBtn');
 let camera=null,hands=null,sentence='',stableSign=null,stableSince=0,lastAdded='',lastAddedAt=0;
 let motionTrail=[];let voteTrail=[]; // {x,y,t} of index/pinky tip for J and Z
 
@@ -188,7 +188,9 @@ function onResults(res){
     detectedEl.textContent='—';confEl.textContent='Show your hand to the camera';stableSign=null;
   }
 }
+startBtnInside.addEventListener('click',()=>{if(!startBtn.disabled)startBtn.click();});
 startBtn.addEventListener('click',async()=>{
+  startBtn.disabled=true;startBtnInside.disabled=true;
   try{
     statusEl.textContent='Loading hand-tracking model…';
     hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
@@ -197,9 +199,10 @@ startBtn.addEventListener('click',async()=>{
     camera=new Camera(video,{onFrame:async()=>{await hands.send({image:video});},width:640,height:480});
     await camera.start();
     document.getElementById('camPlaceholder').style.display='none';
-    startBtn.disabled=true;stopBtn.disabled=false;
+    startBtn.disabled=true;startBtnInside.disabled=true;stopBtn.disabled=false;
     statusEl.textContent='Camera on. Show a sign and hold it for 1 second.';
   }catch(e){
+    startBtn.disabled=false;startBtnInside.disabled=false;
     statusEl.textContent='Camera could not start. Allow camera permission and use HTTPS or localhost.';
   }
 });
@@ -208,7 +211,7 @@ stopBtn.addEventListener('click',()=>{
   if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());
   ctx.clearRect(0,0,canvas.width,canvas.height);
   document.getElementById('camPlaceholder').style.display='flex';
-  startBtn.disabled=false;stopBtn.disabled=true;
+  startBtn.disabled=false;startBtnInside.disabled=false;stopBtn.disabled=true;
   detectedEl.textContent='—';confEl.textContent='';
   statusEl.textContent='Camera stopped.';
 });
