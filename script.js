@@ -46,8 +46,15 @@ function classify(lm){
   const thumbTip=lm[4];
   // Thumb position helpers
   const thumbAcross = thumbTip.x > lm[6].x && thumbTip.x < lm[14].x; // thumb over fingers (rough)
-  if(f.thumb&&up===0&&lm[4].y<lm[5].y-0.55*S)return 'YES 👍';
+  if(f.thumb&&up===0&&lm[4].y<lm[5].y-0.45*S)return 'YES 👍';
   if(f.thumb&&f.index&&f.middle&&f.ring&&f.pinky)return 'HELLO ✋';
+  // I LOVE YOU: thumb + index + pinky up, middle + ring folded.
+  // Looser than fingersUp (angle>150) so a slightly bent index/pinky still counts,
+  // and thumb only needs to stick out sideways, not pass the strict thumb test.
+  const extLoose=(base,mid,tip)=>angle(lm[base],lm[mid],lm[tip])>132&&lm[tip].y<lm[base].y+0.04;
+  const folded=(base,mid,tip)=>!f[{9:'middle',13:'ring'}[base]]||curl(lm,base,mid,tip)>0.35;
+  const thumbOut=f.thumb||(angle(lm[2],lm[3],lm[4])>118&&dist(lm[4],lm[17])>0.8*S&&dist(lm[4],lm[8])>0.55*S);
+  if(thumbOut&&extLoose(5,6,8)&&extLoose(17,18,20)&&folded(9,10,12)&&folded(13,14,16))return 'I LOVE YOU 🤟';
   if(pinch&&f.middle&&f.ring&&f.pinky)return 'F';
   if(f.thumb&&f.pinky&&!f.index&&!f.middle&&!f.ring)return 'Y';
   // D first: index up, middle/ring/pinky curled down to thumb (thumb may look 'up')
@@ -175,7 +182,7 @@ function onResults(res){
         const held=now-stableSince;
         confEl.textContent=held>=900?'Added ✓':'Hold steady… '+Math.min(100,Math.round(held/9))+'% · match '+Math.round(best/9*100)+'%';
         if(held>=900&&(sign!==lastAdded||now-lastAddedAt>1600)){
-          const text=sign.replace(/[^A-Z]/g,'');
+          const text=sign.replace(/[^A-Z ]/g,'').trim();
           sentence+=(sentence&&text.length>1?' ':'')+text+(text.length>1?' ':'');
           lastAdded=sign;lastAddedAt=now;stableSince=now;
           renderSentence();
