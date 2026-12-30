@@ -441,3 +441,62 @@ drawSignHand(POSES.HELLO,'HELLO',null);
     window.scrollTo({top:0,behavior:'smooth'});
   });
 })();
+
+
+// Elastic pull: rubber-band stretch beyond top/bottom, spring back on release
+(function elasticPull(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const app=document.querySelector('.app');
+  if(!app)return;
+  const MAX=90;
+  let startY=null,edge=null,pulling=false,wheelPull=0,wheelTimer=null,snapTimer=null;
+  const atTop=()=>window.scrollY<=0;
+  const atBottom=()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-1;
+  const damped=d=>Math.sign(d)*MAX*(1-Math.exp(-Math.abs(d)/160));
+  function apply(d){
+    clearTimeout(snapTimer);
+    app.classList.remove('elastic-snap');
+    app.style.transform=`translateY(${damped(d).toFixed(1)}px)`;
+  }
+  function release(){
+    startY=null;edge=null;wheelPull=0;
+    if(!pulling)return;
+    pulling=false;
+    app.classList.add('elastic-snap');
+    app.style.transform='translateY(0)';
+    snapTimer=setTimeout(()=>{app.classList.remove('elastic-snap');app.style.transform='';},800);
+  }
+  function begin(y,target){
+    if(target.closest('input,textarea,select,button,a,label'))return;
+    if(atTop())edge='top';
+    else if(atBottom())edge='bottom';
+    else return;
+    startY=y;pulling=false;
+    app.classList.remove('elastic-snap');
+  }
+  function move(y,ev){
+    if(startY===null)return;
+    const dy=y-startY;
+    const valid=(edge==='top'&&dy>0&&atTop())||(edge==='bottom'&&dy<0&&atBottom());
+    if(!valid){if(pulling)release();return;}
+    if(Math.abs(dy)>8){
+      pulling=true;
+      if(ev&&ev.cancelable)ev.preventDefault();
+      apply(dy);
+    }
+  }
+  document.addEventListener('touchstart',e=>begin(e.touches[0].clientY,e.target),{passive:true});
+  document.addEventListener('touchmove',e=>move(e.touches[0].clientY,e),{passive:false});
+  document.addEventListener('touchend',release);
+  document.addEventListener('touchcancel',release);
+  window.addEventListener('wheel',e=>{
+    if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+    if(atTop()&&e.deltaY<0)wheelPull=Math.min(320,wheelPull-e.deltaY);
+    else if(atBottom()&&e.deltaY>0)wheelPull=Math.max(-320,wheelPull-e.deltaY);
+    else return;
+    pulling=true;
+    apply(wheelPull);
+    clearTimeout(wheelTimer);
+    wheelTimer=setTimeout(release,130);
+  },{passive:true});
+})();
