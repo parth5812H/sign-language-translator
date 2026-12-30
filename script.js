@@ -407,3 +407,14 @@ document.getElementById('ttsStop').addEventListener('click',()=>{
   document.getElementById('ttsProgress').textContent='';
 });
 drawSignHand(POSES.HELLO,'HELLO',null);
+
+
+// Logo click -> back to home (main translator view)
+(function(){
+  var wm=document.getElementById('homeWordmark');
+  if(!wm) return;
+  wm.addEventListener('click',function(e){
+    e.preventDefault();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+})();

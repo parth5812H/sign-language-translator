@@ -49,3 +49,12 @@ footer strong{color:var(--text)}
 #trainInfo{color:var(--muted);font-size:14px}
 
 #signCanvas{position:static!important;width:min(420px,92vw)!important;height:auto!important;aspect-ratio:1;transform:none!important;object-fit:contain!important}
+
+/* v15 logo wordmark */
+.brand{gap:16px}
+.wordmark{display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;border-radius:14px}
+.wordmark:focus-visible{outline:2px solid #818cf8;outline-offset:4px}
+.logo-img{height:58px;width:auto;display:block;filter:drop-shadow(0 0 10px rgba(99,102,241,.55))}
+.wordmark-text{font-size:34px;font-weight:900;letter-spacing:-.01em;line-height:1;margin-left:2px;background:linear-gradient(90deg,#60a5fa,#818cf8,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.made-by{display:inline-block;margin-top:8px;font-size:15px}
+@media(max-width:560px){.logo-img{height:46px}.wordmark-text{font-size:27px}}
