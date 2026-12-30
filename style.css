@@ -78,3 +78,9 @@ footer strong{color:var(--text)}
 .hold-fill{position:absolute;inset:0;width:0;background:linear-gradient(90deg,rgba(239,68,68,.55),rgba(239,68,68,.85));pointer-events:none}
 .hold-label{position:relative;z-index:1;pointer-events:none}
 .hold-delete.holding{border-color:#ef4444}
+
+/* v18 smaller logo, fully visible */
+.logo-img{height:44px;width:auto;object-fit:contain;flex:none}
+.wordmark-text{font-size:28px}
+.brand{align-items:center}
+@media(max-width:560px){.logo-img{height:36px}.wordmark-text{font-size:23px}.tagline{font-size:12.5px}}
