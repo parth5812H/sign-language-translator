@@ -123,3 +123,21 @@ footer strong{color:var(--text)}
 .logo-img{margin-left:-12px;margin-right:-10px}
 .wordmark-text{margin-left:0}
 @media(max-width:560px){.logo-img{margin-left:-10px;margin-right:-8px}}
+
+/* v24 balanced header with section nav */
+html{scroll-behavior:smooth}
+header{justify-content:space-between;align-items:center}
+.brand{flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.tagline{margin:0 0 0 2px;white-space:nowrap}
+.header-nav{display:flex;align-items:center;gap:10px;margin-left:auto}
+.header-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid var(--border);border-radius:999px;background:rgba(15,23,42,.72);color:#cbd5e1;text-decoration:none;font-size:14px;font-weight:750;white-space:nowrap;transition:.18s}
+.header-nav a:hover,.header-nav a:focus-visible{color:#fff;border-color:#818cf8;background:linear-gradient(90deg,rgba(37,99,235,.28),rgba(124,58,237,.3));box-shadow:0 8px 24px rgba(99,102,241,.22);outline:none}
+#translator,#tutorial,#text-to-sign{scroll-margin-top:18px}
+@media(max-width:760px){
+  header{gap:14px;padding:18px 0}
+  .brand{flex:1 1 auto}
+  .tagline{white-space:normal;font-size:12.5px;line-height:1.35}
+  .header-nav{order:2;flex:1 1 100%;margin-left:0;gap:8px}
+  .header-nav a{flex:1;padding:9px 8px;font-size:13px}
+}
+@media(max-width:380px){.header-nav a{font-size:12.5px;padding-inline:5px}}
